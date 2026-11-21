@@ -3,8 +3,7 @@
 /* Author: Tom Keffer 2024 */
 
 function onChangeReport(report_name) {
-    if (['python_info', 'weewx_info', 'entry_path',
-        'config_path', 'platform_info'].includes(report_name)) {
+    if (['python_info', 'weewx_info', 'platform_info'].includes(report_name)) {
         // These reports can be optionally consolidated. Activate the dropdown list
         document.getElementById('select_consolidate').disabled = false;
     } else {
@@ -44,14 +43,18 @@ async function runReport(info_type, consolidate) {
     const results = await getData(info_type, consolidate);
     let data_set = [];
     for (let key in results) {
-        data_set.push({
-                          type: "scatter",
-                          mode: "lines",
-                          name: key,
-                          x: results[key][0].map((t) => new Date(t * 1000)),
-                          y: results[key][1],
-                          connectgaps: false,
-                      });
+        let trace = {
+            type: "scatter",
+            mode: "lines",
+            name: key,
+            x: results[key][0].map((t) => new Date(t * 1000)),
+            y: results[key][1],
+            connectgaps: false,
+        };
+        if (info_type === 'installer_info') {
+            trace.stackgroup = 'one';
+        }
+        data_set.push(trace);
     }
     // Shut off the blinking text and replace with the plot.
     INFO_PLOT.innerHTML = "";
@@ -72,3 +75,8 @@ async function getData(info_type, consolidate) {
         console.log(error);
     }
 }
+
+// Call the header population function when the DOM is fully loaded
+document.addEventListener('DOMContentLoaded', () => {
+    populate_header();
+});
